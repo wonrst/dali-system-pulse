@@ -37,7 +37,7 @@ namespace
 {
 #ifdef PULSE_APPINDICATOR
 constexpr char WATCHER[] = "org.kde.StatusNotifierWatcher";
-constexpr char PANEL_LABEL_GUIDE[] = "CPU 100%  ·  RAM 100%  ·  DISK 100%";
+constexpr char PANEL_LABEL_GUIDE[] = "CPU 100%  ·  RAM 100%  ·  GPU 100%  ·  DISK 100%";
 constexpr std::size_t CORES_PER_ROW = 4;
 constexpr std::size_t CORE_ROWS = 2;
 
@@ -66,7 +66,7 @@ struct DesktopPanel::State
   GtkWidget* pauseItem{nullptr};
   std::array<GtkWidget*, CORE_ROWS> coreRows{};
   std::string panelLabel;
-  std::string liveLabel{"CPU —  ·  RAM —  ·  DISK —"};
+  std::string liveLabel{"CPU —  ·  RAM —  ·  GPU —  ·  DISK —"};
   Ecore_Event_Handler* closeHandler{nullptr};
   guint watcher{0};
   uint32_t windowId{0};
@@ -236,7 +236,7 @@ bool DesktopPanel::Available() const
 #endif
 }
 
-void DesktopPanel::Update(std::optional<float> cpu, std::optional<float> memory, std::optional<float> disk,
+void DesktopPanel::Update(std::optional<float> cpu, std::optional<float> memory, std::optional<float> gpu, std::optional<float> disk,
                           const std::vector<Sample::Core>& cores)
 {
 #ifdef PULSE_APPINDICATOR
@@ -245,7 +245,8 @@ void DesktopPanel::Update(std::optional<float> cpu, std::optional<float> memory,
   {
     return;
   }
-  state.liveLabel = "CPU " + Percent(cpu) + "  ·  RAM " + Percent(memory) + "  ·  DISK " + Percent(disk);
+  state.liveLabel = "CPU " + Percent(cpu) + "  ·  RAM " + Percent(memory) +
+                    "  ·  GPU " + Percent(gpu) + "  ·  DISK " + Percent(disk);
   if(!state.paused && state.panelLabel != state.liveLabel)
   {
     state.panelLabel = state.liveLabel;
@@ -271,6 +272,7 @@ void DesktopPanel::Update(std::optional<float> cpu, std::optional<float> memory,
 #else
   (void)cpu;
   (void)memory;
+  (void)gpu;
   (void)disk;
   (void)cores;
 #endif

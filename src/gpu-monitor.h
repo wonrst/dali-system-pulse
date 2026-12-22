@@ -21,10 +21,17 @@ struct GpuSample
 class GpuMonitor
 {
 public:
+  enum class Mode
+  {
+    Stopped,
+    UsageOnly,
+    Detailed
+  };
+
   GpuMonitor();
   ~GpuMonitor();
 
-  void SetActive(bool active);
+  void SetMode(Mode mode);
   std::optional<GpuSample> TakeSample();
 
 private:

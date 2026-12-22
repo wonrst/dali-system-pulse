@@ -31,7 +31,7 @@ public:
   void Start(uint32_t windowId, Actions actions);
   void Stop();
   bool Available() const;
-  void Update(std::optional<float> cpu, std::optional<float> memory, std::optional<float> disk,
+  void Update(std::optional<float> cpu, std::optional<float> memory, std::optional<float> gpu, std::optional<float> disk,
               const std::vector<Sample::Core>& cores);
   void SetPaused(bool paused);
 

@@ -20,7 +20,8 @@ namespace
 {
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
-constexpr auto SAMPLE_INTERVAL = std::chrono::seconds(1);
+constexpr auto DETAILED_INTERVAL = std::chrono::seconds(1);
+constexpr auto USAGE_INTERVAL = std::chrono::seconds(2);
 constexpr auto TEMPERATURE_INTERVAL = std::chrono::seconds(5);
 
 std::string ReadLine(const fs::path& path)
@@ -121,7 +122,7 @@ public:
     return mDevice != nullptr;
   }
 
-  GpuSample Read()
+  GpuSample Read(bool detailed)
   {
     GpuSample sample;
     sample.name = mName;
@@ -129,6 +130,10 @@ public:
     if(mUtilization && mUtilization(mDevice, &utilization) == 0 && utilization.gpu <= 100)
     {
       sample.usage = utilization.gpu / 100.0f;
+    }
+    if(!detailed)
+    {
+      return sample;
     }
     NvmlMemory memory{};
     if(mMemory && mMemory(mDevice, &memory) == 0 && memory.used <= memory.total)
@@ -232,11 +237,11 @@ public:
     }
   }
 
-  GpuSample Read()
+  GpuSample Read(bool detailed)
   {
     if(mNvidia)
     {
-      return mNvidia.Read();
+      return mNvidia.Read(detailed);
     }
     auto sample = mSample;
     if(!mDevice.empty())
@@ -245,6 +250,10 @@ public:
       if(gpu && *gpu <= 100)
       {
         sample.usage = *gpu / 100.0f;
+      }
+      if(!detailed)
+      {
+        return sample;
       }
       const auto total = ReadValue<uint64_t>(mDevice / "mem_info_vram_total");
       const auto used = ReadValue<uint64_t>(mDevice / "mem_info_vram_used");
@@ -334,22 +343,24 @@ struct GpuMonitor::Impl
     std::unique_lock lock(mutex);
     while(!stopping)
     {
-      changed.wait(lock, [this] { return active || stopping; });
+      changed.wait(lock, [this] { return mode != Mode::Stopped || stopping; });
       if(stopping)
       {
         break;
       }
       const auto session = generation;
+      const bool detailed = mode == Mode::Detailed;
+      const auto interval = detailed ? DETAILED_INTERVAL : USAGE_INTERVAL;
       lock.unlock();
       {
         Reader reader;
         lock.lock();
-        const auto interrupted = [&] { return stopping || !active || generation != session; };
+        const auto interrupted = [&] { return stopping || generation != session; };
         while(!interrupted())
         {
-          const auto next = Clock::now() + SAMPLE_INTERVAL;
+          const auto next = Clock::now() + interval;
           lock.unlock();
-          auto sample = reader.Read();
+          auto sample = reader.Read(detailed);
           lock.lock();
           if(!interrupted())
           {
@@ -367,8 +378,9 @@ struct GpuMonitor::Impl
   std::condition_variable changed;
   std::thread worker;
   std::optional<GpuSample> pending;
+  Mode mode{Mode::Stopped};
   unsigned generation{0};
-  bool active{false}, stopping{false};
+  bool stopping{false};
 };
 
 GpuMonitor::GpuMonitor()
@@ -389,18 +401,18 @@ GpuMonitor::~GpuMonitor()
   }
 }
 
-void GpuMonitor::SetActive(bool active)
+void GpuMonitor::SetMode(Mode mode)
 {
   {
     std::lock_guard lock(mImpl->mutex);
-    if(mImpl->active == active)
+    if(mImpl->mode == mode)
     {
       return;
     }
-    mImpl->active = active;
+    mImpl->mode = mode;
     mImpl->pending.reset();
     ++mImpl->generation;
-    if(active && !mImpl->worker.joinable())
+    if(mode != Mode::Stopped && !mImpl->worker.joinable())
     {
       mImpl->worker = std::thread([impl = mImpl.get()] { impl->Run(); });
     }

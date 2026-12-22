@@ -762,7 +762,7 @@ private:
     {
       mTimer.Stop();
     }
-    mGpuMonitor.SetActive(false);
+    mGpuMonitor.SetMode(Pulse::GpuMonitor::Mode::Stopped);
     ReleaseScene();
     mDesktop.Stop();
   }
@@ -981,18 +981,20 @@ private:
 
   void UpdateSampling()
   {
-    mGpuMonitor.SetActive(mVisible && !mPaused);
     if(!mTimer)
     {
       return;
     }
     if(mPaused || (!mVisible && !mDesktop.Available()))
     {
+      mGpuMonitor.SetMode(Pulse::GpuMonitor::Mode::Stopped);
       mTimer.Stop();
       mStats.ResetRates();
       return;
     }
 
+    using GpuMode = Pulse::GpuMonitor::Mode;
+    mGpuMonitor.SetMode(mVisible ? GpuMode::Detailed : GpuMode::UsageOnly);
     const auto interval = mVisible ? SAMPLE_INTERVAL : PANEL_INTERVAL;
     if(!mTimer.IsRunning() || mTimer.GetInterval() != interval)
     {
@@ -1013,7 +1015,18 @@ private:
     mLastCpu = sample.cpu;
     mLastMemory = sample.memory;
     RefreshStorage();
-    mDesktop.Update(mLastCpu, Fraction(mLastMemory), Fraction(mSystemVolume), sample.cores);
+    auto gpu = mGpuMonitor.TakeSample();
+    if(gpu)
+    {
+      if(!mVisible && gpu->name == mLastGpu.name)
+      {
+        // Keep the last detailed readings available when reopening the dashboard.
+        gpu->memory = mLastGpu.memory;
+        gpu->temperature = mLastGpu.temperature;
+      }
+      mLastGpu = std::move(*gpu);
+    }
+    mDesktop.Update(mLastCpu, Fraction(mLastMemory), mLastGpu.usage, Fraction(mSystemVolume), sample.cores);
     mCoreSamples = std::move(sample.cores);
     if(!mVisible)
     {
@@ -1029,10 +1042,8 @@ private:
 
     mLastDetails = std::move(sample);
     UpdateDetails(mLastDetails, true);
-    auto gpu = mGpuMonitor.TakeSample();
     if(gpu)
     {
-      mLastGpu = std::move(*gpu);
       mScene->gpu.Update(mLastGpu, true);
       Pulse::AppendSample(mGpuHistory, mLastGpu.usage, Pulse::HISTORY_LENGTH);
     }
