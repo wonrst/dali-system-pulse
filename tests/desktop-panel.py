@@ -64,7 +64,7 @@ def dashboard():
     return match and int(match[1], 16)
 
 
-def exercise(executable, app, bus, watcher, x):
+def exercise(executable, app, bus, watcher, x, show_on_start=False):
     def property_of_item(name):
         return watcher.item.Get(ITEM, name, dbus_interface=dbus.PROPERTIES_IFACE, timeout=2)
 
@@ -83,8 +83,20 @@ def exercise(executable, app, bus, watcher, x):
 
     window = wait_for(dashboard, "DALi window")
     wait_for(lambda: watcher.checked, "registration and host check")
-    assert not x.ecore_x_window_visible_get(window)
     assert property_of_item("Status") == "Active"
+    if show_on_start:
+        wait_for(lambda: x.ecore_x_window_visible_get(window), "--show dashboard")
+        # Keep dispatching D-Bus through the entrance animation and live updates.
+        until = time.monotonic() + 3
+        wait_for(lambda: app.poll() is not None or time.monotonic() >= until, "dashboard updates")
+        assert app.poll() is None, f"--show exited with {app.returncode}"
+        assert x.ecore_x_window_visible_get(window)
+        assert "%" in property_of_item("XAyatanaLabel")
+        click("Quit")
+        assert app.wait(timeout=4) == 0
+        return
+
+    assert not x.ecore_x_window_visible_get(window)
     wait_for(lambda: "%" in property_of_item("XAyatanaLabel"), "live metrics")
     click("Pause")
     wait_for(lambda: property_of_item("XAyatanaLabel") == "Paused", "pause")
@@ -112,9 +124,9 @@ def exercise(executable, app, bus, watcher, x):
 
 
 @contextmanager
-def launch(executable):
+def launch(executable, *args):
     with tempfile.TemporaryFile() as log:
-        app = subprocess.Popen([executable], stdout=log, stderr=subprocess.STDOUT)
+        app = subprocess.Popen([executable, *args], stdout=log, stderr=subprocess.STDOUT)
         try:
             yield app
         except Exception:
@@ -146,6 +158,10 @@ def main(executable):
 
         watcher = Watcher(bus)
         bus.request_name(WATCHER)
+        with launch(executable, "--show") as app:
+            exercise(executable, app, bus, watcher, x, show_on_start=True)
+        watcher.checked = False
+        watcher.item = None
         with launch(executable) as app:
             exercise(executable, app, bus, watcher, x)
     finally:

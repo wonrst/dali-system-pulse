@@ -10,7 +10,7 @@ Ubuntu 상단 패널과 대시보드에서 CPU, RAM, GPU, 디스크 사용률을
 ./install.sh
 ```
 
-부족한 Ubuntu 패키지를 설치할 때만 `sudo`를 사용합니다. 기존 DALi 3 SDK를 자동으로 찾고, 없으면 DALiHub에서 소스를 받아 앱 전용 SDK를 빌드합니다. 첫 설치는 시간이 걸릴 수 있습니다.
+로컬에 설치된 DALi 3 SDK를 우선 사용합니다. 빌드·실행·패널에 필요한 Ubuntu 패키지 중 빠진 것만 `sudo`로 자동 설치합니다. SDK가 없을 때만 DALiHub에서 소스를 받아 앱 전용 SDK를 빌드합니다.
 
 - GNOME Dock에도 고정하려면 `./install.sh --pin`
 - 시스템 패키지를 직접 관리한다면 `./install.sh --no-apt`

@@ -46,7 +46,7 @@ install_missing() {
   done
   if ((${#missing[@]})); then
     echo "Installing missing packages: ${missing[*]}"
-    sudo apt-get install --no-remove "${missing[@]}"
+    sudo apt-get install -y --no-remove "${missing[@]}"
   fi
 }
 
@@ -91,7 +91,9 @@ build_component() {
   cmake --build "$build" --target install --parallel "$jobs"
 }
 
-install_missing build-essential cmake pkg-config libefl-all-dev libgtk-3-dev libx11-dev
+# A locally built DALi SDK does not declare its runtime dependencies to APT.
+install_missing build-essential cmake pkg-config libefl-all-dev libgtk-3-dev libx11-dev \
+  libexif12 libgif7 libhyphen0 libturbojpeg libwebpdemux2
 if ! command -v cmake >/dev/null || ! command -v pkg-config >/dev/null || ! pkg-config --exists gtk+-3.0 gio-2.0; then
   echo "Install CMake, pkg-config and the GTK 3 development files first." >&2
   exit 1
@@ -139,5 +141,10 @@ echo "Using DALi from $(pkg-config --variable=prefix dali3-ui-foundation)"
 cmake -S "$project" -B "$project/build-install" -U '*DALI*' -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$app_dir"
 cmake --build "$project/build-install" --parallel "$jobs"
+libraries=$(LC_ALL=C ldd -r "$app_dir/dali-system-pulse")
+if grep -E 'not found|undefined symbol:' <<< "$libraries" >&2; then
+  echo "Check the selected DALi SDK and the missing dependencies above." >&2
+  exit 1
+fi
 "$project/install-launcher.sh" "$app_dir" "$pin"
 printf 'Run: %q --show\n' "$app_dir/dali-system-pulse"
