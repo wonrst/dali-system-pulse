@@ -544,9 +544,10 @@ private:
     window.ResizedSignal().Connect(this, &Dashboard::OnResize);
     window.VisibilityChangedSignal().Connect(this, &Dashboard::OnVisibility);
     window.KeyEventSignal().Connect(this, &Dashboard::OnKey);
-    mDesktop.Start(static_cast<uint32_t>(window.GetNativeId()),
-      {[this] { ShowWindow(); }, [this] { mWindow.Hide(); }, [this] { TogglePause(); }, [this] { mApp.Quit(); }});
-    if(mDesktop.Available() && !mShowOnStart)
+    const bool registering = mDesktop.Start(static_cast<uint32_t>(window.GetNativeId()),
+      {[this] { ShowWindow(); }, [this] { mWindow.Hide(); }, [this] { TogglePause(); }, [this] { mApp.Quit(); },
+       [this] { OnPanelChanged(); }});
+    if(registering && !mShowOnStart)
     {
       mVisible = false;
       mWindow.Hide();
@@ -744,6 +745,18 @@ private:
       ReleaseScene();
     }
     UpdateSampling();
+  }
+
+  void OnPanelChanged()
+  {
+    if(!mVisible && !mDesktop.Available())
+    {
+      ShowWindow();
+    }
+    else
+    {
+      UpdateSampling();
+    }
   }
 
   void ShowWindow()

@@ -22,13 +22,15 @@ public:
     std::function<void()> hide;
     std::function<void()> pause;
     std::function<void()> quit;
+    std::function<void()> availabilityChanged;
   };
 
   DesktopPanel();
   ~DesktopPanel();
 
   bool ForwardToExisting();
-  void Start(uint32_t windowId, Actions actions);
+  // True while waiting for the initial panel registration result.
+  bool Start(uint32_t windowId, Actions actions);
   void Stop();
   bool Available() const;
   void Update(std::optional<float> cpu, std::optional<float> memory, std::optional<float> gpu, std::optional<float> disk,

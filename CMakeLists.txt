@@ -9,9 +9,9 @@ endif()
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DALI REQUIRED IMPORTED_TARGET dali3-ui-foundation dali3-adaptor)
-pkg_check_modules(DESKTOP REQUIRED IMPORTED_TARGET ecore ecore-x gio-2.0 gtk+-3.0)
+pkg_check_modules(DESKTOP REQUIRED IMPORTED_TARGET gio-2.0 gtk+-3.0)
+pkg_check_modules(ECORE_X QUIET IMPORTED_TARGET ecore ecore-x)
 pkg_check_modules(X11 QUIET IMPORTED_TARGET x11)
-find_library(APPINDICATOR_LIBRARY NAMES appindicator3 ayatana-appindicator3 libappindicator3.so.1 libayatana-appindicator3.so.1)
 find_package(Threads REQUIRED)
 
 # GNOME Shell caches icon textures by path across application restarts.
@@ -25,19 +25,19 @@ function(configure_pulse_icon name output)
 endfunction()
 
 configure_pulse_icon(system-pulse PULSE_ICON_PATH)
+configure_pulse_icon(system-pulse-indicator PULSE_INDICATOR_ICON_PATH)
 
 add_executable(dali-system-pulse src/main.cpp src/system-stats.cpp src/gpu-monitor.cpp src/desktop-panel.cpp src/visuals.cpp src/rolling-number.cpp)
 target_compile_features(dali-system-pulse PRIVATE cxx_std_17)
 target_compile_options(dali-system-pulse PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_definitions(dali-system-pulse PRIVATE PULSE_ICON_PATH="${PULSE_ICON_PATH}")
+target_compile_definitions(dali-system-pulse PRIVATE
+  PULSE_ICON_PATH="${PULSE_ICON_PATH}"
+  PULSE_INDICATOR_ICON_PATH="${PULSE_INDICATOR_ICON_PATH}"
+)
 target_link_libraries(dali-system-pulse PRIVATE PkgConfig::DALI PkgConfig::DESKTOP Threads::Threads ${CMAKE_DL_LIBS})
-if(APPINDICATOR_LIBRARY)
-  configure_pulse_icon(system-pulse-indicator PULSE_INDICATOR_ICON_PATH)
-  target_compile_definitions(dali-system-pulse PRIVATE
-    PULSE_APPINDICATOR
-    PULSE_INDICATOR_ICON_PATH="${PULSE_INDICATOR_ICON_PATH}"
-  )
-  target_link_libraries(dali-system-pulse PRIVATE "${APPINDICATOR_LIBRARY}")
+if(ECORE_X_FOUND)
+  target_compile_definitions(dali-system-pulse PRIVATE PULSE_ECORE_X)
+  target_link_libraries(dali-system-pulse PRIVATE PkgConfig::ECORE_X)
 endif()
 if(X11_FOUND)
   target_compile_definitions(dali-system-pulse PRIVATE PULSE_X11)
