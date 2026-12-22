@@ -2,7 +2,7 @@
 Type=Application
 Name=System Pulse
 Comment=Monitor local CPU, memory, GPU and disk usage
-Exec="@CMAKE_CURRENT_BINARY_DIR@/dali-system-pulse"
+Exec="@CMAKE_RUNTIME_OUTPUT_DIRECTORY@/dali-system-pulse"
 Icon=@PULSE_ICON_PATH@
 Terminal=false
 Categories=System;Monitor;

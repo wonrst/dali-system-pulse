@@ -31,7 +31,7 @@ if command -v update-desktop-database >/dev/null; then
   update-desktop-database "$data_dir/applications"
 fi
 
-if [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]]; then
+if [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* && "${2:-}" != --no-pin ]]; then
   python3 - "$app_id" <<'PY'
 import ast
 import subprocess

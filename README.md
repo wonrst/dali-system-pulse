@@ -1,32 +1,24 @@
 # System Pulse
 
-Ubuntu에서 CPU, RAM, GPU, 디스크 사용량을 보여주는 DALi UI 모니터입니다.
+Ubuntu 상단 패널과 대시보드에서 CPU, RAM, GPU, 디스크 사용률을 확인하는 DALi 앱입니다.
 
-## 빌드
+## 설치
 
-CMake 3.16 이상, C++17 컴파일러, DALi 3 SDK가 필요합니다. [DALi의 Ubuntu 빌드 안내](https://github.com/dalihub/dali-ui/blob/devel/README.md#ubuntu-build)에 따라 Core, Adaptor, UI Foundation을 설치한 뒤 SDK 환경을 활성화합니다.
+프로젝트 폴더에서 일반 사용자로 실행하세요.
 
 ```sh
-sudo apt install build-essential cmake pkg-config libefl-all-dev libgtk-3-dev libx11-dev
-pkg-config --modversion dali3-ui-foundation dali3-adaptor
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
+./install.sh
 ```
 
-GNOME 상단 패널을 사용하려면 X11 세션에서 AppIndicator 확장을 활성화하고, Ubuntu 버전에 맞는 `libayatana-appindicator3-1` 또는 `libappindicator3-1`을 CMake 구성 전에 설치합니다.
+부족한 Ubuntu 패키지를 설치할 때만 `sudo`를 사용합니다. 기존 DALi 3 SDK를 자동으로 찾고, 없으면 DALiHub에서 소스를 받아 앱 전용 SDK를 빌드합니다. 첫 설치는 시간이 걸릴 수 있습니다.
+
+- GNOME Dock에도 고정하려면 `./install.sh --pin`
+- 시스템 패키지를 직접 관리한다면 `./install.sh --no-apt`
 
 ## 실행
 
-```sh
-./build/dali-system-pulse --show
-```
+앱 메뉴에서 **System Pulse**를 선택하면 패널에서 시작합니다. 다시 실행하거나 패널 메뉴의 **Show**를 누르면 대시보드가 열립니다. **Pause / Resume**으로 갱신을 제어하고 **Quit**로 종료합니다.
 
-상단 패널에서 시작하려면 `--show`를 생략합니다. 사용률은 **CPU · RAM · GPU · DISK** 순서로 표시되며 읽을 수 없는 값은 `—`로 표시됩니다. 아이콘 메뉴의 **Show**, **Pause**, **Quit**로 창 표시, 갱신 중지, 종료를 제어합니다. 상단 패널을 사용할 수 없으면 대시보드가 바로 열립니다.
+패널이 없으면 대시보드가 열립니다. GNOME에서는 **확장** 앱에서 **Ubuntu AppIndicators**가 켜져 있는지 확인하세요.
 
-앱 메뉴와 GNOME Dock에 추가합니다.
-
-```sh
-./install-launcher.sh
-```
-
-다른 빌드 디렉터리를 사용했다면 `./install-launcher.sh <build-dir>`로 경로를 지정합니다. 설치한 런처는 해당 빌드의 실행 파일을 엽니다.
+[설치 경로 · 수동 빌드 · 패널 점검 · 테스트](docs/development.md)
