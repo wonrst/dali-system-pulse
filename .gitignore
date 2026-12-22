@@ -9,6 +9,12 @@
 /cmake_install.cmake
 /compile_commands.json
 /install_manifest.txt
+/build.ninja
+/rules.ninja
+/.ninja_deps
+/.ninja_log
+/CTestTestfile.cmake
+/Testing/
 /dali-system-pulse
 /com.local.SystemPulse.desktop
 /system-pulse-*.png
@@ -16,6 +22,12 @@
 *.a
 *.so
 *.so.*
+
+# Python integration tests
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/.venv/
 
 # Local configuration, logs, and captures
 /.cache/
