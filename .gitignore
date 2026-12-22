@@ -1,0 +1,38 @@
+# Build directories and in-source CMake output
+/build/
+/build-*/
+/cmake-build-*/
+/CMakeCache.txt
+/CMakeFiles/
+/CMakeUserPresets.json
+/Makefile
+/cmake_install.cmake
+/compile_commands.json
+/install_manifest.txt
+/dali-system-pulse
+/com.local.SystemPulse.desktop
+/system-pulse-*.png
+*.o
+*.a
+*.so
+*.so.*
+
+# Local configuration, logs, and captures
+/.cache/
+/.idea/
+/.vscode/
+/.env
+/.env.*
+!/.env.example
+/artifacts/
+/screenshots/
+/*-preview.png
+/*-preview.webp
+*.log
+
+# Fonts are supplied by the system
+*.ttf
+*.otf
+*.ttc
+*.woff
+*.woff2

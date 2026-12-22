@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=System Pulse
+Comment=Monitor local CPU, memory, GPU and disk usage
+Exec="@CMAKE_CURRENT_BINARY_DIR@/dali-system-pulse"
+Icon=@PULSE_ICON_PATH@
+Terminal=false
+Categories=System;Monitor;
+Keywords=system;cpu;memory;gpu;disk;monitor;
+StartupNotify=true
+StartupWMClass=com.local.SystemPulse
